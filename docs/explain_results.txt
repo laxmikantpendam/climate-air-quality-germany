@@ -1,0 +1,29 @@
+                                                                                  QUERY PLAN                                                                                   
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ HashAggregate  (cost=124234.29..124237.29 rows=200 width=34) (actual time=1491.193..1491.208 rows=16 loops=1)
+   Group Key: r.city_id
+   Batches: 1  Memory Usage: 40kB
+   ->  HashAggregate  (cost=115301.43..123514.86 rows=47962 width=38) (actual time=1480.993..1486.569 rows=19984 loops=1)
+         Group Key: r.city_id, ((r.ts_utc AT TIME ZONE 'UTC'::text))::date
+         Planned Partitions: 4  Batches: 1  Memory Usage: 3089kB
+         ->  Subquery Scan on r  (cost=0.42..72135.99 rows=479616 width=38) (actual time=0.176..1258.861 rows=479616 loops=1)
+               ->  WindowAgg  (cost=0.42..64941.75 rows=479616 width=42) (actual time=0.161..1063.599 rows=479616 loops=1)
+                     ->  Index Scan using fact_air_hourly_pkey on fact_air_hourly  (cost=0.42..56548.47 rows=479616 width=14) (actual time=0.087..235.067 rows=479616 loops=1)
+ Planning Time: 3.475 ms
+ Execution Time: 1494.253 ms
+(11 rows)
+
+DROP MATERIALIZED VIEW
+SELECT 19984
+CREATE INDEX
+ANALYZE
+                                                     QUERY PLAN                                                      
+---------------------------------------------------------------------------------------------------------------------
+ HashAggregate  (cost=408.76..409.00 rows=16 width=34) (actual time=13.615..13.632 rows=16 loops=1)
+   Group Key: city_id
+   Batches: 1  Memory Usage: 24kB
+   ->  Seq Scan on mv_o3_max8h  (cost=0.00..308.84 rows=19984 width=8) (actual time=0.023..2.109 rows=19984 loops=1)
+ Planning Time: 0.188 ms
+ Execution Time: 13.670 ms
+(6 rows)
+
