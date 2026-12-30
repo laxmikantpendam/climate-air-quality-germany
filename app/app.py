@@ -21,7 +21,14 @@ PAGES = ["Overview", "Heatwave Calendar", "Warming Stripes", "City Comparison",
 
 @st.cache_resource
 def get_engine():
-    return create_engine(os.environ["DATABASE_URL"])
+    """Create the database engine from a Streamlit secret or the local .env."""
+    try:
+        url = st.secrets["DATABASE_URL"]  # Streamlit Cloud secret
+    except Exception:
+        url = os.environ["DATABASE_URL"]  # local .env
+    if url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
+    return create_engine(url, pool_pre_ping=True)
 
 
 @st.cache_data(show_spinner=False)
@@ -71,8 +78,8 @@ elif page == "Heatwave Calendar":
            c=city, y=year)
     df["date_key"] = pd.to_datetime(df["date_key"])
     offset = pd.Timestamp(year, 1, 1).weekday()
-    df["week"] = (df["date_key"].dt.dayofyear - 1 + offset) // 7
-    df["dow"] = df["date_key"].dt.weekday
+    df["week"] = (df["date_key"].dt.day_of_year - 1 + offset) // 7
+    df["dow"] = df["date_key"].dt.day_of_week
     z = df.pivot(index="dow", columns="week", values="temp_max_c")
     names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     fig = go.Figure(go.Heatmap(z=z.values, x=z.columns, y=[names[i] for i in z.index],
