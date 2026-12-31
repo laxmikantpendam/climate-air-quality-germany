@@ -15,6 +15,7 @@ CITY_ID = {c[0]: i for i, c in enumerate(CITIES, start=1)}
 
 def upsert(df, table, key_cols):
     """Load a DataFrame into `table` via a staging table + ON CONFLICT."""
+    # Overlapping raw files (full + incremental) can repeat a key in one batch
     df = df.drop_duplicates(subset=key_cols, keep="last")
     stage = f"stg_{table}"
     df.to_sql(stage, engine, if_exists="replace", index=False,
@@ -53,6 +54,7 @@ def run_step(name, func):
 
 
 def load_dim_city():
+    """Load the 16 cities (coordinates from the config, elevation from the API)."""
     rows = []
     for name, state, lat, lon in CITIES:
         first = json.loads((RAW_DIR / f"weather_{name}_2015.json")
@@ -65,6 +67,7 @@ def load_dim_city():
 
 
 def load_dim_date():
+    """Load one row per calendar day from 2015 to 2025 with the meteorological season."""
     d = pd.DataFrame({"date_key": pd.date_range("2015-01-01", "2025-12-31")})
     d["year"] = d.date_key.dt.year
     d["month"] = d.date_key.dt.month
@@ -79,6 +82,7 @@ def load_dim_date():
 
 
 def load_weather(pattern="weather_*.json"):
+    """Flatten raw daily weather files and upsert them (sunshine seconds -> hours)."""
     frames = []
     for path in sorted(RAW_DIR.glob(pattern)):
         city = path.stem.split("_")[1]
@@ -101,6 +105,7 @@ def load_weather(pattern="weather_*.json"):
 
 
 def load_air_hourly(pattern="air_*.json"):
+    """Flatten raw hourly air-quality files and upsert them (timestamps in UTC)."""
     frames = []
     for path in sorted(RAW_DIR.glob(pattern)):
         city = path.stem.split("_")[1]

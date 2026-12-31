@@ -38,7 +38,11 @@ def q(sql, **params):
         return pd.read_sql(text(sql), conn, params=params)
 
 
-cities = q("SELECT city_name FROM dim_city ORDER BY city_name")["city_name"].tolist()
+try:
+    cities = q("SELECT city_name FROM dim_city ORDER BY city_name")["city_name"].tolist()
+except Exception:
+    st.error("Cannot connect to the database. Check the DATABASE_URL secret or the .env file.")
+    st.stop()
 page = st.sidebar.radio("Page", PAGES)
 city = st.sidebar.selectbox("City", cities, index=cities.index("Berlin"))
 y0, y1 = st.sidebar.slider("Year range", 2015, 2025, (2015, 2025))

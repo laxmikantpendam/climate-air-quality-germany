@@ -46,7 +46,7 @@ def extract_incremental():
         data = get_json(WEATHER_URL, {
             "latitude": lat, "longitude": lon, "start_date": str(start),
             "end_date": str(end), "daily": DAILY, "timezone": "UTC"})
-        if not data:
+        if not data or data.get("error"):
             raise RuntimeError(f"weather request failed for {name}")
         (RAW_DIR / f"weather_{name}_inc.json").write_text(json.dumps(data), encoding="utf-8")
         start, end = last_air - timedelta(days=9), last_air
@@ -82,6 +82,7 @@ def step(name, func, tries=3):
 
 
 def main():
+    """Parse the mode and run all pipeline steps in order."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["full", "incremental"], default="full")
     mode = parser.parse_args().mode

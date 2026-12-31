@@ -65,7 +65,8 @@ def fetch_weather(city, lat, lon, year):
         "latitude": lat, "longitude": lon,
         "start_date": f"{year}-01-01", "end_date": f"{year}-12-31",
         "daily": DAILY, "timezone": "UTC"})
-    if data:
+    # An API error body must never be saved as if it were data
+    if data and not data.get("error"):
         target.write_text(json.dumps(data), encoding="utf-8")
         return "saved"
     return "failed"
